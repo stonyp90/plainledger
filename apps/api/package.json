@@ -149,5 +149,10 @@
         "statements": 75
       }
     }
+  },
+  "overrides": {
+    "typeorm": {
+      "ioredis": "$ioredis"
+    }
   }
 }
