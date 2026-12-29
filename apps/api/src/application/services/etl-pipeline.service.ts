@@ -1307,7 +1307,9 @@ export class ETLPipelineService {
     const { TaxCreditEligibilityService } =
       await import("./tax-credit-eligibility.service");
     // Dynamic import to avoid circular dependencies
-    await import("@domain/datalake/tax-credits");
+    // Relative path: Nest CLI does not rewrite tsconfig path aliases inside
+    // dynamic import(), so "@domain/..." fails to resolve from dist/ at runtime.
+    await import("../../domain/datalake/tax-credits");
 
     const eligibilityService = new TaxCreditEligibilityService();
      

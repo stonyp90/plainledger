@@ -7,6 +7,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { ConfigService } from "@nestjs/config";
 import { FinancialResolver } from "../resolvers/financial.resolver";
+import { GqlAuthGuard } from "../guards/gql-auth.guard";
 import { GenerateBalanceSheetUseCase } from "@application/use-cases/generate-balance-sheet.use-case";
 import { TrendDirection, AccountType } from "../types";
 
@@ -295,7 +296,12 @@ describe("FinancialResolver", () => {
           useValue: mockDatalakeDataService,
         },
       ],
-    }).compile();
+    })
+      // Resolver methods are called directly in these unit tests; the guard
+      // (and its KEYCLOAK_INSTANCE dependency) is covered by gql-auth.guard.spec.ts.
+      .overrideGuard(GqlAuthGuard)
+      .useValue({ canActivate: jest.fn().mockReturnValue(true) })
+      .compile();
 
     resolver = module.get<FinancialResolver>(FinancialResolver);
   });
@@ -619,7 +625,12 @@ describe("FinancialResolver Security", () => {
           useValue: mockDatalakeDataService,
         },
       ],
-    }).compile();
+    })
+      // Resolver methods are called directly in these unit tests; the guard
+      // (and its KEYCLOAK_INSTANCE dependency) is covered by gql-auth.guard.spec.ts.
+      .overrideGuard(GqlAuthGuard)
+      .useValue({ canActivate: jest.fn().mockReturnValue(true) })
+      .compile();
 
     resolver = module.get<FinancialResolver>(FinancialResolver);
   });
