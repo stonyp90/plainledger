@@ -71,7 +71,19 @@ describe("GqlAuthGuard", () => {
     mockKeycloak = {
       grantManager: {
         createGrant: jest.fn().mockImplementation(({ access_token }: any) => {
-          // Simulate Keycloak's grant creation (signature verification)
+          // Simulate Keycloak's grant creation: keycloak-connect's
+          // GrantManager.createGrant verifies the signature AND the expiry,
+          // rejecting an expired token with "invalid token (expired)".
+          const payload = JSON.parse(
+            Buffer.from(String(access_token).split(".")[1] ?? "", "base64").toString(
+              "utf8",
+            ) || "{}",
+          );
+          if (typeof payload.exp === "number" && payload.exp * 1000 < Date.now()) {
+            return Promise.reject(
+              new Error("Grant validation failed. Reason: invalid token (expired)"),
+            );
+          }
           return Promise.resolve({ access_token });
         }),
         validateAccessToken: jest.fn().mockImplementation((token: any) => {
@@ -187,6 +199,8 @@ describe("GqlAuthGuard", () => {
       await expect(guard.canActivate(context)).rejects.toThrow(
         UnauthorizedException,
       );
+      // Expiry is enforced by Keycloak's grant validation, not by local decoding
+      expect(mockKeycloak.grantManager.createGrant).toHaveBeenCalled();
     });
 
     it("should extract organization ID from token", async () => {
